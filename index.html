@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#a9bfa5">
+  <title>ShinySpot · Encuentra tu spot por el camino más corto</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500&family=Fraunces:opsz,wght,SOFT@9..144,500..900,0..100&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="icon" href="data:,">
+</head>
+<body>
+
+<!-- Ilustraciones reutilizables -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="daisy" viewBox="-50 -50 100 100">
+      <g fill="#fffdf6" stroke="#eadcb9" stroke-width="1.5">
+        <ellipse cx="0" cy="-27" rx="10" ry="20"/>
+        <ellipse cx="0" cy="-27" rx="10" ry="20" transform="rotate(45)"/>
+        <ellipse cx="0" cy="-27" rx="10" ry="20" transform="rotate(90)"/>
+        <ellipse cx="0" cy="-27" rx="10" ry="20" transform="rotate(135)"/>
+        <ellipse cx="0" cy="-27" rx="10" ry="20" transform="rotate(180)"/>
+        <ellipse cx="0" cy="-27" rx="10" ry="20" transform="rotate(225)"/>
+        <ellipse cx="0" cy="-27" rx="10" ry="20" transform="rotate(270)"/>
+        <ellipse cx="0" cy="-27" rx="10" ry="20" transform="rotate(315)"/>
+      </g>
+      <circle r="12" fill="#e6a817"/>
+    </symbol>
+    <symbol id="bloom" viewBox="-50 -50 100 100">
+      <g fill="#e2705f">
+        <circle cx="0" cy="-24" r="17"/>
+        <circle cx="0" cy="-24" r="17" transform="rotate(72)"/>
+        <circle cx="0" cy="-24" r="17" transform="rotate(144)"/>
+        <circle cx="0" cy="-24" r="17" transform="rotate(216)"/>
+        <circle cx="0" cy="-24" r="17" transform="rotate(288)"/>
+      </g>
+      <circle r="11" fill="#e6a817"/>
+    </symbol>
+    <symbol id="leaf" viewBox="0 0 100 140">
+      <path d="M50 138 C10 100 8 40 50 2 C92 40 90 100 50 138Z" fill="#2f6b45"/>
+      <path d="M50 130 L50 20" stroke="#4f8f66" stroke-width="3" fill="none"/>
+    </symbol>
+    <symbol id="squig" viewBox="0 0 72 10">
+      <path d="M3 5 q6 -6 12 0 t12 0 t12 0 t12 0 t12 0" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+    </symbol>
+  </defs>
+</svg>
+
+<!-- Flores decorativas del fondo -->
+<svg class="deco d1"><use href="#bloom"/></svg>
+<svg class="deco d2"><use href="#daisy"/></svg>
+<svg class="deco d3"><use href="#leaf"/></svg>
+<svg class="deco d4"><use href="#daisy"/></svg>
+<svg class="deco d5"><use href="#bloom"/></svg>
+
+<div class="page">
+
+  <!-- NAV -->
+  <header class="nav">
+    <a class="brand" href="#inicio"><svg class="ico"><use href="#bloom"/></svg>SHINY SPOT</a>
+    <nav>
+      <a href="#inicio">Inicio</a>
+      <a href="#categorias">Categorías</a>
+      <a href="#mapa">Mapa</a>
+      <a href="#analisis" class="only-academic">Análisis</a>
+      <a href="#informe">Informe</a>
+    </nav>
+    <div class="nav-right">
+      <label class="switch" title="Cambiar de modo">
+        <input type="checkbox" id="modeToggle">
+        <span class="slider"></span>
+        <span id="modeLabel">Modo usuario</span>
+      </label>
+      <button class="pill green" id="btnLocateNav" type="button">📍 <span class="lbl">Mi ubicación</span></button>
+      <button class="menu-btn" id="menuBtn" type="button" aria-label="Menú">☰</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- 1. INICIO -->
+    <section id="inicio" class="hero scallop">
+      <svg class="fl f-daisy1"><use href="#daisy"/></svg>
+      <svg class="fl f-daisy2"><use href="#daisy"/></svg>
+      <svg class="fl f-leaf1"><use href="#leaf"/></svg>
+      <svg class="fl f-leaf2"><use href="#leaf"/></svg>
+
+      <div class="hero-text">
+        <span class="badge light">📍 Calles reales · OpenStreetMap</span>
+        <h1>La alegría de encontrar tu spot</h1>
+        <p>Cafeterías, restaurantes, lugares de entretenimiento y más, calculados con <b>Dijkstra</b> sobre las calles reales: no en línea recta, sino por el camino que realmente caminarías.</p>
+        <div class="hero-actions">
+          <button class="pill mustard" id="btnStart">Comenzar con mi ubicación</button>
+          <button class="pill outline" id="btnDemo">Probar sin ubicación</button>
+        </div>
+      </div>
+
+      <div class="hero-art">
+        <svg viewBox="0 0 260 320" aria-hidden="true">
+          <path d="M130 96 C126 70 112 54 100 40" stroke="#2f6b45" stroke-width="5" fill="none" stroke-linecap="round"/>
+          <path d="M132 96 C136 66 150 46 162 34" stroke="#2f6b45" stroke-width="5" fill="none" stroke-linecap="round"/>
+          <path d="M86 40 C80 12 92 6 100 18 C108 6 120 12 114 40 C106 48 94 48 86 40Z" fill="#e2705f"/>
+          <path d="M148 34 C142 6 154 0 162 12 C170 0 182 6 176 34 C168 42 156 42 148 34Z" fill="#f8e3b0"/>
+          <use href="#leaf" x="62" y="60" width="44" height="62" transform="rotate(-30 84 90)"/>
+          <use href="#leaf" x="150" y="64" width="40" height="56" transform="rotate(30 170 92)"/>
+          <path d="M130 312 C130 312 40 245 40 180 A90 90 0 0 1 220 180 C220 245 130 312 130 312Z" fill="#f7d3cf"/>
+          <g fill="#e2705f">
+            <circle cx="68" cy="160" r="7"/><circle cx="192" cy="160" r="7"/>
+            <circle cx="88" cy="115" r="7"/><circle cx="172" cy="115" r="7"/>
+            <circle cx="80" cy="224" r="7"/><circle cx="180" cy="224" r="7"/>
+            <circle cx="130" cy="264" r="7"/>
+          </g>
+          <circle cx="130" cy="180" r="42" fill="#fbf1dc"/>
+          <circle cx="130" cy="180" r="16" fill="#7a2e3f"/>
+        </svg>
+      </div>
+    </section>
+
+    <ol class="mini-steps">
+      <li><b>1</b> Comparte tu ubicación</li>
+      <li><b>2</b> Elige una categoría</li>
+      <li><b>3</b> Dijkstra calcula el top 3</li>
+      <li><b>4</b> Sigue la ruta en el mapa</li>
+    </ol>
+
+    <!-- 2. CATEGORÍAS -->
+    <section id="categorias" class="section">
+      <div class="sec-head">
+        <h2>Hecho para descubrir</h2>
+        <svg class="squig"><use href="#squig"/></svg>
+        <p>Elige una categoría y encontramos los 3 lugares más cercanos por la ruta.</p>
+      </div>
+      <div class="cat-grid" id="catGrid"></div>
+    </section>
+
+    <!-- 3. MAPA Y RESULTADOS -->
+    <section id="mapa" class="panel-sage">
+      <div class="sec-head left">
+        <h2>Mapa y resultados</h2>
+        <svg class="squig"><use href="#squig"/></svg>
+        <p id="locStatus">📍 Aún no has elegido tu ubicación.</p>
+      </div>
+
+      <div class="map-layout">
+        <aside class="side">
+          <div class="side-top">
+            <span id="catBadge" class="badge">Sin categoría</span>
+            <select id="radiusSel" title="Radio de búsqueda"></select>
+          </div>
+
+          <form id="addrForm" class="addr">
+            <input id="addrInput" type="text" placeholder="Buscar dirección o zona…">
+            <button class="pill small wine" type="submit">Ir</button>
+          </form>
+          <button class="pill small outline-wine" id="btnLocate" type="button">📍 Usar mi ubicación</button>
+
+          <div id="results" class="results">
+            <p class="empty">Elige una categoría para ver los 3 lugares más cercanos.</p>
+          </div>
+
+          <details id="dirs" class="dirs" hidden open>
+            <summary>🧭 Indicaciones <span id="dirsCount"></span></summary>
+            <ol id="dirsList"></ol>
+          </details>
+
+          <p class="hint">💡 Haz clic en el mapa o arrastra tu pin para cambiar tu ubicación.</p>
+        </aside>
+
+        <div class="map-wrap">
+          <div id="map"></div>
+          <div id="mapInfo" class="map-info" hidden></div>
+
+          <button id="styleFab" class="fab" type="button">🎨 Personalizar</button>
+          <div id="stylePop" class="style-pop" hidden>
+            <h4>Estilo del mapa</h4>
+            <select id="mapStyle"></select>
+
+            <h4>Color del camino</h4>
+            <div id="swatches" class="swatches"></div>
+
+            <h4>Grosor <span id="weightVal"></span></h4>
+            <input type="range" id="weight" min="3" max="14" step="1">
+
+            <h4>Trazo</h4>
+            <select id="lineMode">
+              <option value="solid">Sólido</option>
+              <option value="dashed">Puntos</option>
+              <option value="animated">Animado</option>
+            </select>
+
+            <label class="chk"><input type="checkbox" id="optHalo"> Borde blanco</label>
+            <label class="chk"><input type="checkbox" id="optTurns"> Puntos de giro</label>
+            <label class="chk"><input type="checkbox" id="optGraph"> Ver red de calles (grafo)</label>
+            <label class="chk"><input type="checkbox" id="optWarm"> Tono cálido</label>
+          </div>
+
+          <div id="busy" class="busy" hidden>
+            <svg class="spin"><use href="#bloom"/></svg>
+            <p id="busyMsg">Cargando…</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. ANÁLISIS DEL ALGORITMO (solo modo académico) -->
+    <section id="analisis" class="panel-coral only-academic">
+      <div class="sec-head left light">
+        <h2>Análisis del algoritmo</h2>
+        <svg class="squig"><use href="#squig"/></svg>
+        <p>Mira cómo Dijkstra explora las calles reales, nodo por nodo, hasta llegar al destino.</p>
+      </div>
+
+      <p id="aEmpty" class="empty big">Primero elige una categoría en el mapa para generar una ejecución de Dijkstra.</p>
+
+      <div id="aBody" hidden>
+        <p id="aTitle" class="a-title"></p>
+
+        <div class="controls">
+          <button class="pill small" id="btnReset" type="button">⏮</button>
+          <button class="pill small" id="btnPrev" type="button">◀</button>
+          <button class="pill small wine" id="btnPlay" type="button">▶ Reproducir</button>
+          <button class="pill small" id="btnNext" type="button">▶</button>
+          <button class="pill small" id="btnEnd" type="button">⏭</button>
+          <input type="range" id="slider" min="0" max="0" value="0">
+          <select id="speed">
+            <option value="1">Lento · 1 paso</option>
+            <option value="8" selected>Normal · 8 pasos</option>
+            <option value="30">Rápido · 30 pasos</option>
+            <option value="120">Ultra · 120 pasos</option>
+          </select>
+          <span id="stepCount" class="muted"></span>
+        </div>
+
+        <div class="a-grid">
+          <div class="card-box">
+            <h3>Exploración sobre las calles</h3>
+            <div id="map2"></div>
+            <div class="legend">
+              <span class="grad"></span>
+              <small>cerca del origen → lejos</small>
+              <span><i class="dot cur"></i>nodo actual</span>
+              <span><i class="dot imp"></i>vecino mejorado</span>
+              <span><i class="dot no"></i>sin mejora</span>
+            </div>
+          </div>
+
+          <div class="card-box">
+            <h3>¿Qué pasa en este paso?</h3>
+            <div id="stepMsg" class="step-msg"></div>
+            <h4>Cola de prioridad</h4>
+            <div id="frontier" class="frontier"></div>
+            <h4>Últimos nodos visitados</h4>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>#</th><th>Llegó por</th><th>dist</th><th>previo</th></tr></thead>
+                <tbody id="lastBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="stats" id="stats"></div>
+
+        <div class="a-grid even">
+          <div class="card-box">
+            <h3>Pseudocódigo</h3>
+<pre>Dijkstra(G, origen):
+  dist[v] ← ∞ ; previo[v] ← nulo   para todo v
+  dist[origen] ← 0
+  Q ← cola de prioridad {(origen, 0)}
+  mientras Q no esté vacía:
+    (u, d) ← extraer-mínimo(Q)
+    si u ya visitado: continuar
+    marcar u como visitado
+    para cada vecino v de u (peso w):
+      si d + w &lt; dist[v]:
+        dist[v] ← d + w
+        previo[v] ← u
+        insertar (v, d + w) en Q
+  devolver dist, previo</pre>
+          </div>
+          <div class="card-box">
+            <h3>Complejidad</h3>
+            <ul class="complexity">
+              <li><b>Con min-heap:</b> O((V + E) · log V)</li>
+              <li><b>Con arreglo simple:</b> O(V²)</li>
+              <li><b>Espacio:</b> O(V + E)</li>
+              <li><b>Condición:</b> pesos ≥ 0 (metros reales de cada tramo).</li>
+              <li><b>Aquí:</b> el grafo sale de OpenStreetMap; cada vértice es un punto de la calle y cada arista, un tramo entre dos puntos.</li>
+              <li><b>Optimización:</b> se detiene cuando ya se visitaron suficientes destinos de la categoría (no recorre todo el grafo).</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+    <!-- 5. INFORME -->
+<section id="informe" class="panel-report">
+  <div class="sec-head left">
+    <h2>Informe</h2>
+    <svg class="squig"><use href="#squig"/></svg>
+    <p>ShinySpot: búsqueda del establecimiento más cercano mediante el algoritmo de Dijkstra.</p>
+  </div>
+
+  <div class="tabs" role="tablist" aria-label="Secciones del informe">
+    <button class="tab on" role="tab" data-tab="intro" type="button">Introducción</button>
+    <button class="tab" role="tab" data-tab="problema" type="button">Problema</button>
+    <button class="tab" role="tab" data-tab="objetivo" type="button">Objetivo</button>
+    <button class="tab" role="tab" data-tab="teorico" type="button">Marco teórico</button>
+    <button class="tab" role="tab" data-tab="aplicacion" type="button">Aplicación</button>
+    <button class="tab" role="tab" data-tab="conclusiones" type="button">Conclusiones</button>
+  </div>
+
+  <div class="tab-body">
+
+    <!-- INTRODUCCIÓN -->
+    <article class="tab-panel" id="tab-intro">
+      <h3>1. Introducción</h3>
+      <p>Cuando una persona busca una cafetería, un restaurante o un lugar de estudio, lo más común es elegir el lugar que aparece "más cerca" en el mapa. Sin embargo, esa cercanía suele medirse en línea recta, y en una ciudad como La Paz, con calles inclinadas, cerros, escalinatas y avenidas que obligan a rodear manzanas, la distancia en línea recta casi nunca coincide con lo que realmente se recorre caminando.</p>
+      <p><b>ShinySpot</b> es una aplicación web que resuelve este problema. El usuario comparte su ubicación, elige una categoría (cafeterías, restaurantes, estudio, discotecas, belleza o compras) y la aplicación muestra los tres establecimientos más cercanos <em>por el camino real</em>, ordenados por distancia de recorrido, junto con la ruta dibujada sobre el mapa y las indicaciones paso a paso.</p>
+      <p>Para lograrlo, las calles de <b>OpenStreetMap</b> se convierten en un <b>grafo ponderado</b> y se aplica el <b>algoritmo de Dijkstra</b> para calcular los caminos mínimos. La aplicación tiene dos modalidades: el <b>modo usuario</b>, orientado al uso práctico, y el <b>modo académico</b>, que reproduce paso a paso la ejecución del algoritmo (nodos visitados, distancias, relajaciones y camino final), con fines de análisis y enseñanza.</p>
+    </article>
+
+    <!-- PROBLEMA -->
+    <article class="tab-panel" id="tab-problema" hidden>
+      <h3>2. Definición del problema</h3>
+      <p>Dada la ubicación de una persona y una categoría de establecimientos, ¿cuáles son los establecimientos de esa categoría con menor costo de recorrido a pie desde su posición?</p>
+      <p>El problema tiene tres dificultades principales:</p>
+      <ul>
+        <li><b>La distancia en línea recta no es suficiente.</b> Dos lugares a 200 m en línea recta pueden estar a 600 m caminando si hay que rodear una manzana, una plaza o un desnivel. Ordenar por distancia euclidiana puede recomendar el lugar equivocado.</li>
+        <li><b>Hace falta modelar la red vial.</b> Para medir el recorrido real se necesita representar las calles como una estructura sobre la que se pueda calcular costos de caminos, es decir, un grafo.</li>
+        <li><b>Los datos y los tiempos de respuesta.</b> Las calles y los comercios deben obtenerse de una fuente abierta y actualizable, y el cálculo debe ser lo bastante rápido.</li>
+      </ul>
+    </article>
+
+    <!-- OBJETIVO -->
+    <article class="tab-panel" id="tab-objetivo" hidden>
+      <h3>3. Objetivo general</h3>
+      <p class="lead">Desarrollar una aplicación web que, a partir de la ubicación del usuario y la categoría elegida, encuentre y muestre los establecimientos más cercanos según la distancia real de recorrido, aplicando el algoritmo de Dijkstra sobre un grafo construido con las calles de OpenStreetMap, y que permita observar el funcionamiento del algoritmo paso a paso.</p>
+      <h4>Objetivos específicos</h4>
+      <ol>
+        <li>Modelar la red de calles de La Paz como un grafo ponderado a partir de datos de OpenStreetMap.</li>
+        <li>Implementar el algoritmo de Dijkstra con una cola de prioridad (min-heap) y parada anticipada.</li>
+        <li>Mostrar los tres establecimientos más cercanos, la ruta sobre el mapa y las indicaciones de giro.</li>
+        <li>Incorporar un modo académico que visualice nodos visitados, relajaciones y camino mínimo.</li>
+        <li>Lograr una interfaz responsiva, que funcione en celulares, con tiempos de carga razonables mediante caché.</li>
+        <li>Comparar la distancia de recorrido con la distancia en línea recta para justificar el uso de grafos.</li>
+      </ol>
+    </article>
+
+    <!-- MARCO TEÓRICO -->
+    <article class="tab-panel" id="tab-teorico" hidden>
+      <h3>4. Marco teórico</h3>
+
+      <h4>4.1 Grafos</h4>
+      <p>Un grafo <i>G = (V, E)</i> es un conjunto de vértices <i>V</i> y de aristas <i>E</i> que los conectan. Es <b>ponderado</b> si cada arista tiene un peso, y <b>no dirigido</b> si las aristas se pueden recorrer en ambos sentidos. Una red de calles se modela de forma natural: cada punto de una calle es un vértice, y cada tramo entre dos puntos consecutivos es una arista cuyo peso es su longitud en metros. Un <b>camino</b> es una sucesión de vértices conectados, y su costo es la suma de los pesos de sus aristas.</p>
+      <p>Para almacenar el grafo se usó una <b>lista de adyacencia en formato compacto (CSR)</b> con arreglos tipados, que ocupa <i>O(V + E)</i> de memoria y permite recorrer los vecinos de un vértice de forma muy rápida.</p>
+
+      <h4>4.2 Problema del camino mínimo de una sola fuente</h4>
+      <p>Consiste en hallar, desde un vértice origen <i>s</i>, el camino de menor costo hacia los demás vértices. La propiedad clave es la <b>subestructura óptima</b>: todo subcamino de un camino mínimo es también un camino mínimo.</p>
+
+      <h4>4.3 Algoritmo de Dijkstra</h4>
+      <p>Propuesto por Edsger W. Dijkstra en 1959, es un algoritmo <b>voraz</b> que funciona cuando todos los pesos son no negativos. Mantiene para cada vértice una estimación <i>dist[v]</i> (inicialmente ∞, salvo <i>dist[s] = 0</i>) y el vértice previo <i>previo[v]</i>. En cada iteración:</p>
+      <ol>
+        <li>Extrae el vértice <i>u</i> no visitado con menor <i>dist</i>. Esa distancia ya es definitiva.</li>
+        <li>Lo marca como visitado.</li>
+        <li><b>Relaja</b> cada arista (u, v) con peso w: si <i>dist[u] + w &lt; dist[v]</i>, actualiza <i>dist[v]</i> y <i>previo[v] = u</i>.</li>
+      </ol>
+      <p>El camino hacia cualquier destino se reconstruye siguiendo <i>previo</i> desde el destino hasta el origen. La <b>parada anticipada</b> permite detener el algoritmo cuando ya se visitaron los destinos buscados, sin recorrer todo el grafo.</p>
+
+      <h4>4.3.1 Cola de prioridad y complejidad</h4>
+      <p>Para extraer rápidamente el mínimo se usa un <b>min-heap binario</b>. La complejidad depende de la estructura utilizada:</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Implementación</th><th>Tiempo</th><th>Observación</th></tr></thead>
+          <tbody>
+            <tr><td>Arreglo sin ordenar</td><td>O(V²)</td><td>Conviene en grafos muy densos</td></tr>
+            <tr><td>Min-heap binario</td><td>O((V + E) log V)</td><td>La usada en ShinySpot; ideal para grafos dispersos como una red de calles</td></tr>
+            <tr><td>Heap de Fibonacci</td><td>O(E + V log V)</td><td>Mejor teóricamente, más compleja en la práctica</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>El espacio utilizado es <i>O(V + E)</i>. Dijkstra no es válido con pesos negativos; aquí no hay problema porque los pesos son distancias reales.</p>
+
+      <h4>4.4 Distancia haversine</h4>
+      <p>Los pesos de las aristas se calculan con la fórmula de haversine, que da la distancia sobre la superficie de una esfera entre dos coordenadas (φ latitud, λ longitud, R = 6 371 km):</p>
+      <p class="formula">d = 2R · arcsin( √( sin²(Δφ/2) + cos φ₁ · cos φ₂ · sin²(Δλ/2) ) )</p>
+      <p>Dentro de un tramo de calle de pocos metros esta distancia es una muy buena aproximación de la longitud real. La suma de tramos forma el costo del recorrido.</p>
+
+      <h4>4.5 OpenStreetMap, Overpass API y Leaflet</h4>
+      <ul>
+        <li><b>OpenStreetMap (OSM):</b> base de datos geográfica abierta y colaborativa. Las calles son <i>ways</i> formadas por nodos, y los comercios son elementos con etiquetas como <i>amenity=cafe</i> o <i>shop=clothes</i>.</li>
+        <li><b>Overpass API:</b> servicio de consulta de datos de OSM; permite pedir las calles y los lugares dentro de una zona geográfica.</li>
+        <li><b>Nominatim:</b> servicio de geocodificación de OSM, usado para buscar direcciones.</li>
+        <li><b>Leaflet:</b> biblioteca de JavaScript de código abierto para mapas interactivos; permite dibujar marcadores, líneas y capas personalizadas.</li>
+        <li><b>Geolocalización del navegador:</b> API que entrega la posición del usuario, solo disponible en conexiones seguras (https).</li>
+      </ul>
+    </article>
+
+    <!-- APLICACIÓN -->
+    <article class="tab-panel" id="tab-aplicacion" hidden>
+      <h3>5. Aplicación</h3>
+      <p>ShinySpot está hecha con HTML, CSS y JavaScript, sin servidor propio. Todo el cálculo se hace en el navegador del usuario. El escenario de aplicación es la ciudad de <b>La Paz, Bolivia</b>.</p>
+
+      <h4>5.1 Arquitectura</h4>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Archivo</th><th>Función</th></tr></thead>
+          <tbody>
+            <tr><td><code>config.js</code></td><td>Categorías (etiquetas de OSM), estilos de mapa, colores y parámetros</td></tr>
+            <tr><td><code>osm.js</code></td><td>Descarga de calles y lugares (Overpass), construcción del grafo y caché</td></tr>
+            <tr><td><code>dijkstra.js</code></td><td>Min-heap, algoritmo de Dijkstra, reconstrucción de rutas e indicaciones</td></tr>
+            <tr><td><code>academic.js</code></td><td>Modo académico: reproducción paso a paso</td></tr>
+            <tr><td><code>app.js</code></td><td>Mapa, ubicación, resultados, ruta y personalización</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h4>5.2 Flujo de funcionamiento</h4>
+      <ol>
+        <li><b>Ubicación.</b> El usuario autoriza el GPS, toca el mapa o busca una dirección.</li>
+        <li><b>Descarga.</b> Se piden a Overpass las calles transitables y los lugares de la zona (radio de 600 a 2 000 m). Se hace en segundo plano apenas hay ubicación.</li>
+        <li><b>Grafo.</b> Cada punto de las calles es un vértice y cada tramo una arista ponderada con su longitud en metros. Se conserva la componente conexa más grande.</li>
+        <li><b>Enganche.</b> La ubicación del usuario y cada establecimiento se asocian al vértice más cercano de la red.</li>
+        <li><b>Dijkstra.</b> Se ejecuta desde el origen y se detiene al visitar 10 destinos de la categoría. Solo cuentan los destinos con distancia ya definitiva.</li>
+        <li><b>Resultados.</b> El costo total es: tramo de acceso inicial + distancia en el grafo + tramo de acceso final. Se ordena y se muestran los tres primeros.</li>
+        <li><b>Ruta.</b> Se reconstruye el camino con el vector <i>previo</i> y se dibuja sobre el mapa, con indicaciones de giro calculadas a partir del rumbo entre tramos.</li>
+      </ol>
+
+      <h4>5.3 Modo usuario y modo académico</h4>
+      <ul>
+        <li><b>Modo usuario:</b> categorías, top 3 con distancia y tiempo a pie, ruta personalizable (color, grosor, trazo, estilo de mapa) e indicaciones paso a paso.</li>
+        <li><b>Modo académico:</b> repite la misma ejecución de Dijkstra registrando cada iteración, y la muestra sobre un segundo mapa: el árbol de caminos mínimos crece con un gradiente de color según la distancia, se ven el nodo actual y los vecinos relajados, las operaciones <i>dist[u] + w &lt; dist[v]</i>, la cola de prioridad, estadísticas (V, E, relajaciones, tiempo, ruta frente a línea recta), el pseudocódigo y la complejidad.</li>
+      </ul>
+
+      <h4>5.4 Optimizaciones</h4>
+      <ul>
+        <li>Parada anticipada de Dijkstra, sin recorrer todo el grafo.</li>
+        <li>Una sola consulta descarga todas las categorías, por lo que cambiar de categoría es inmediato.</li>
+        <li>Caché en el navegador (IndexedDB) por celdas de unos 550 m.</li>
+        <li>Varios servidores de Overpass con reintento y memoria del último servidor que funcionó.</li>
+        <li>Grabación de pasos solo cuando el modo académico está activo.</li>
+      </ul>
+
+      <h4>5.5 Ejemplo de ejecución</h4>
+      <p>En una prueba en el centro de La Paz, la consola registró un grafo de aproximadamente 8 000 vértices y 9 000 aristas, 769 lugares descargados y 76 de la categoría elegida. <em>(Reemplaza estas cifras por las de tu propia prueba, que se muestran en las estadísticas del modo académico.)</em> La tarjeta "Ruta / línea recta" del modo académico muestra, para cada resultado, cuánto más largo es el recorrido real que la línea recta, lo que justifica el uso de un grafo.</p>
+    </article>
+
+    <!-- CONCLUSIONES -->
+    <article class="tab-panel" id="tab-conclusiones" hidden>
+      <h3>6. Conclusiones</h3>
+      <ul>
+        <li>Modelar las calles como un grafo ponderado permite medir la distancia de recorrido real, que difiere de la línea recta y puede cambiar el orden de los resultados.</li>
+        <li>Dijkstra con min-heap, de complejidad <i>O((V + E) log V)</i>, resuelve el problema de forma eficiente en un grafo disperso como una red vial. La parada anticipada reduce el trabajo porque solo se exploran los nodos necesarios para encontrar los destinos.</li>
+        <li>El modo académico hace visible el algoritmo: nodos visitados, relajaciones, cola y camino final, de modo que la aplicación sirve tanto como herramienta práctica como material de estudio.</li>
+        <li>Usar datos abiertos (OpenStreetMap) y bibliotecas libres (Leaflet) permite construir la solución sin costos de licencias y con control total del diseño y del algoritmo.</li>
+        <li>La interfaz responsiva y la caché local hacen viable su uso desde un celular, aunque la primera carga de una zona depende de la disponibilidad de los servidores públicos.</li>
+      </ul>
+
+      <h4>Limitaciones y trabajo futuro</h4>
+      <ul>
+        <li>Solo considera recorridos a pie, sin pendientes ni escalinatas. Una mejora sería pesar las aristas por desnivel, relevante en La Paz.</li>
+        <li>La calidad de los resultados depende de cuántos comercios estén registrados en OpenStreetMap, que en Bolivia es menor que en otros países.</li>
+        <li>Se podría agregar un modo en vehículo respetando calles de un solo sentido (grafo dirigido), y comparar con A*, que usa una heurística para explorar menos nodos.</li>
+        <li>Para no depender de servidores públicos, se podría guardar las calles de La Paz en un archivo propio.</li>
+      </ul>
+
+      <h4>Referencias</h4>
+      <ol class="refs">
+        <li>Dijkstra, E. W. (1959). A note on two problems in connexion with graphs. <i>Numerische Mathematik, 1</i>, 269–271.</li>
+        <li>Cormen, T. H., Leiserson, C. E., Rivest, R. L. y Stein, C. (2022). <i>Introduction to Algorithms</i> (4.ª ed.). MIT Press.</li>
+        <li>OpenStreetMap contributors. <i>OpenStreetMap</i>. https://www.openstreetmap.org</li>
+        <li>Overpass API. https://overpass-api.de</li>
+        <li>Agafonkin, V. <i>Leaflet: an open-source JavaScript library for interactive maps</i>. https://leafletjs.com</li>
+      </ol>
+    </article>
+  </div>
+
+  <div class="tab-nav">
+    <button class="pill small" id="tabPrev" type="button">◀ Anterior</button>
+    <button class="pill small outline-wine" id="tabPrint" type="button">🖨️ Imprimir / PDF</button>
+    <button class="pill small wine" id="tabNext" type="button">Siguiente ▶</button>
+  </div>
+</section>
+        
+  </main>
+
+  <footer class="footer"> 
+    <svg class="squig"><use href="#squig"/></svg>
+    <p class="brandline">SHINY SPOT</p>
+    <p class="hand">un camino más colorido</p>
+    <small>Dijkstra · Leaflet · OpenStreetMap · La Paz, Bolivia</small>
+  </footer>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="js/config.js"></script>
+<script src="js/osm.js"></script>
+<script src="js/dijkstra.js"></script>
+<script src="js/academic.js"></script>
+<script src="js/app.js"></script>
+<script src="js/informe.js"></script>
+</body>
+</html>
